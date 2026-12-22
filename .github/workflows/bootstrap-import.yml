@@ -8,16 +8,18 @@ permissions:
 
 jobs:
   import:
-    if: ${{ hashFiles('bootstrap/IAMP_v0.12.0_public_repository_baseline.zip') != '' }}
+    if: ${{ hashFiles('bootstrap/chunk00.txt') != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Verify and extract audited baseline
+      - name: Reassemble, verify and extract audited baseline
         run: |
-          echo "ccc508300d83a4ed5630e226a17e173f4d878c5355b292c06a2ce5f03911d2e9  bootstrap/IAMP_v0.12.0_public_repository_baseline.zip" | sha256sum --check
-          unzip -q bootstrap/IAMP_v0.12.0_public_repository_baseline.zip -d /tmp/iamp-import
+          cat bootstrap/chunk*.txt | tr -d '\n' | base64 --decode > /tmp/iamp-baseline.tar.gz
+          echo "2d5b96cbdb23b68384e97a00964080d0d692712ebc4bb6b54f7e5f32dcf7ff77  /tmp/iamp-baseline.tar.gz" | sha256sum --check
+          mkdir -p /tmp/iamp-import
+          tar -xzf /tmp/iamp-baseline.tar.gz -C /tmp/iamp-import
           test -d /tmp/iamp-import/IAMP/src/iamp
           cp -a /tmp/iamp-import/IAMP/. .
           rm -rf bootstrap
