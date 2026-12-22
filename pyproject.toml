@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "iamp"
 version = "0.12.0"
-description = "Research software for implicit architected-material geometry, tetrahedral meshing and periodic homogenisation"
+description = "Research software for the Intelligent Architected Materials Platform"
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}
