@@ -8,7 +8,7 @@ The project is intended to connect mathematically defined architectures with rep
 
 **Repository bootstrap in progress.** This public repository is being established as the canonical development home for IAMP.
 
-The project history discussed before repository creation includes releases labelled v0.7.0–v0.12.0. Those releases were reported to pass their respective automated test suites (16, 20, 25, 29, 34, and 39 tests). This historical report is not, by itself, a substitute for the original source archives or an independent scientific validation. The original source tree has not yet been imported into this repository; therefore this bootstrap commit does not claim to contain or reproduce v0.12.0.
+The project history discussed before repository creation includes releases labelled v0.7.0–v0.12.0. Those releases were reported to pass their respective automated test suites (16, 20, 25, 29, 34, and 39 tests). This historical report is not, by itself, a substitute for the original source archives or an independent scientific validation. The original release archives have been located in the project Library, including the audited v0.12.0 baseline. However, the available file service currently denies raw-byte materialisation of those Project files, so the source tree has not yet been imported into this repository. This bootstrap commit therefore does not claim to contain or reproduce v0.12.0.
 
 The v0.1–v0.6 source releases have not been independently audited in the available project record. See [the release audit](docs/project/RELEASE_AUDIT.md) for the evidence boundary and known limitations.
 
