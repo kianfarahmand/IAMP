@@ -14,21 +14,19 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Verify, decode and inspect audited baseline ZIP
+      - name: Verify and inspect audited baseline ZIP
         shell: bash
         run: |
           set -euo pipefail
-          encoded_archive="bootstrap/IAMP_v0.12.0_public_repository_baseline.zip"
-          archive="/tmp/IAMP_v0.12.0_public_repository_baseline.zip"
+          archive="bootstrap/IAMP_v0.12.0_public_repository_baseline.zip"
 
-          # The GitHub Contents upload stored the ZIP as base64 TEXT.
-          # Verify that exact text object, then decode it to the real ZIP bytes.
-          actual_blob="$(git hash-object "$encoded_archive")"
+          # The repository contains the original ZIP bytes, not base64 text.
+          # Verify the Git object before opening it as a ZIP archive.
+          actual_blob="$(git hash-object "$archive")"
           expected_blob="c8de3a72fdbf181d007b5b8e1a7d0398ca745ee8"
-          echo "Stored base64 Git blob: $actual_blob"
+          echo "Baseline ZIP Git blob: $actual_blob"
           test "$actual_blob" = "$expected_blob"
 
-          base64 --decode "$encoded_archive" > "$archive"
           python - "$archive" <<'PY'
           import sys
           import zipfile
@@ -38,7 +36,7 @@ jobs:
           with path.open("rb") as stream:
               signature = stream.read(4)
           if signature[:2] != b"PK":
-              raise SystemExit(f"Decoded payload is not a ZIP: signature={signature!r}")
+              raise SystemExit(f"Not a ZIP archive: signature={signature!r}")
           with zipfile.ZipFile(path) as zf:
               bad = zf.testzip()
               if bad is not None:
@@ -49,16 +47,39 @@ jobs:
                   print(name)
           PY
 
+          rm -rf /tmp/iamp-import
           mkdir -p /tmp/iamp-import
           python -m zipfile -e "$archive" /tmp/iamp-import
           test -d /tmp/iamp-import/IAMP/src/iamp
 
-          # Enforce the project's canonical name before importing anything.
+          # Correct the historical mis-expansion consistently in imported
+          # UTF-8 text files before enforcing the canonical project identity.
+          python - <<'PY'
+          from pathlib import Path
+
+          root = Path("/tmp/iamp-import/IAMP")
+          wrong = "Implicit Architected Materials Platform"
+          right = "Intelligent Architected Materials Platform"
+          changed = []
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              try:
+                  text = path.read_text(encoding="utf-8")
+              except (UnicodeDecodeError, OSError):
+                  continue
+              if wrong in text:
+                  path.write_text(text.replace(wrong, right), encoding="utf-8")
+                  changed.append(str(path.relative_to(root)))
+          print("Corrected project identity in:", changed if changed else "no files needed changes")
+          PY
+
           if grep -R -nF "Implicit Architected Materials Platform" /tmp/iamp-import/IAMP; then
-            echo "::error::Incorrect IAMP expansion found in the baseline archive."
+            echo "::error::Incorrect IAMP expansion remains in the extracted baseline."
             exit 1
           fi
-          grep -R -nF "Intelligent Architected Materials Platform" /tmp/iamp-import/IAMP/README.md
+          grep -nF "Intelligent Architected Materials Platform" /tmp/iamp-import/IAMP/README.md
+          grep -nF "Intelligent Architected Materials Platform" /tmp/iamp-import/IAMP/CITATION.cff
 
       - name: Install package and run tests
         working-directory: /tmp/iamp-import/IAMP
