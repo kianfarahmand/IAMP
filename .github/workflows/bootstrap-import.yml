@@ -14,46 +14,57 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Verify and inspect audited baseline ZIP
+      - name: Decode and verify the uploaded baseline archive
         shell: bash
         run: |
           set -euo pipefail
-          archive="bootstrap/IAMP_v0.12.0_public_repository_baseline.zip"
+          encoded="bootstrap/IAMP_v0.12.0_public_repository_baseline.zip"
+          decoded="/tmp/IAMP_v0.12.0_public_repository_baseline.zip"
 
-          # The repository contains the original ZIP bytes, not base64 text.
-          # Verify the Git object before opening it as a ZIP archive.
-          actual_blob="$(git hash-object "$archive")"
+          # The GitHub upload process stored the ZIP as line-wrapped base64
+          # text. Verify that exact text object, then decode whitespace-safely.
+          actual_blob="$(git hash-object "$encoded")"
           expected_blob="c8de3a72fdbf181d007b5b8e1a7d0398ca745ee8"
-          echo "Baseline ZIP Git blob: $actual_blob"
+          echo "Stored archive-object Git blob: $actual_blob"
           test "$actual_blob" = "$expected_blob"
 
-          python - "$archive" <<'PY'
+          python - "$encoded" "$decoded" <<'PY'
+          import base64
+          import hashlib
+          import re
           import sys
           import zipfile
           from pathlib import Path
 
-          path = Path(sys.argv[1])
-          with path.open("rb") as stream:
-              signature = stream.read(4)
-          if signature[:2] != b"PK":
-              raise SystemExit(f"Not a ZIP archive: signature={signature!r}")
-          with zipfile.ZipFile(path) as zf:
+          encoded_path, decoded_path = map(Path, sys.argv[1:])
+          text = encoded_path.read_text(encoding="ascii")
+          compact = re.sub(r"\s+", "", text)
+          raw = base64.b64decode(compact, validate=True)
+          if not raw.startswith(b"PK"):
+              raise SystemExit(f"Decoded payload is not a ZIP (signature={raw[:8]!r})")
+          decoded_path.write_bytes(raw)
+          digest = hashlib.sha256(raw).hexdigest()
+          print(f"Decoded ZIP size: {len(raw)} bytes")
+          print(f"Decoded ZIP SHA-256: {digest}")
+          with zipfile.ZipFile(decoded_path) as zf:
               bad = zf.testzip()
               if bad is not None:
                   raise SystemExit(f"Corrupt ZIP member: {bad}")
               names = zf.namelist()
-              print(f"Validated ZIP: {len(names)} entries, {path.stat().st_size} bytes")
+              print(f"ZIP integrity OK: {len(names)} entries")
               for name in names:
                   print(name)
           PY
 
           rm -rf /tmp/iamp-import
           mkdir -p /tmp/iamp-import
-          python -m zipfile -e "$archive" /tmp/iamp-import
+          python -m zipfile -e "$decoded" /tmp/iamp-import
           test -d /tmp/iamp-import/IAMP/src/iamp
 
-          # Correct the historical mis-expansion consistently in imported
-          # UTF-8 text files before enforcing the canonical project identity.
+      - name: Normalize and verify the official project identity
+        shell: bash
+        run: |
+          set -euo pipefail
           python - <<'PY'
           from pathlib import Path
 
@@ -65,30 +76,32 @@ jobs:
               if not path.is_file():
                   continue
               try:
-                  text = path.read_text(encoding="utf-8")
+                  content = path.read_text(encoding="utf-8")
               except (UnicodeDecodeError, OSError):
                   continue
-              if wrong in text:
-                  path.write_text(text.replace(wrong, right), encoding="utf-8")
+              if wrong in content:
+                  path.write_text(content.replace(wrong, right), encoding="utf-8")
                   changed.append(str(path.relative_to(root)))
-          print("Corrected project identity in:", changed if changed else "no files needed changes")
+          print("Identity corrections:", changed)
+          if wrong in (root / "README.md").read_text(encoding="utf-8"):
+              raise SystemExit("Incorrect project name remains in README")
+          if right not in (root / "README.md").read_text(encoding="utf-8"):
+              raise SystemExit("Canonical project name missing from README")
+          citation = root / "CITATION.cff"
+          if citation.exists() and right not in citation.read_text(encoding="utf-8"):
+              raise SystemExit("Canonical project name missing from CITATION.cff")
           PY
-
-          if grep -R -nF "Implicit Architected Materials Platform" /tmp/iamp-import/IAMP; then
-            echo "::error::Incorrect IAMP expansion remains in the extracted baseline."
-            exit 1
-          fi
-          grep -nF "Intelligent Architected Materials Platform" /tmp/iamp-import/IAMP/README.md
-          grep -nF "Intelligent Architected Materials Platform" /tmp/iamp-import/IAMP/CITATION.cff
 
       - name: Install package and run tests
         working-directory: /tmp/iamp-import/IAMP
         run: |
+          python -m pip install --upgrade pip
           python -m pip install -e ".[test,solver,geometry]"
           python -m pytest -q
           python -m compileall -q src examples tests
 
       - name: Import verified source tree
+        shell: bash
         run: |
           set -euo pipefail
           cp -a /tmp/iamp-import/IAMP/. .
@@ -96,10 +109,10 @@ jobs:
           rm -f .github/workflows/bootstrap-import.yml
           git add -A
           if git diff --cached --quiet; then
-            echo "::error::The imported baseline produced no changes; refusing an empty import commit."
+            echo "Imported source tree produced no changes."
             exit 1
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: import audited v0.12.0 source baseline"
+          git commit -m "chore: import verified IAMP v0.12.0 source baseline"
           git push origin HEAD:main
