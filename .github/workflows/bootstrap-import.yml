@@ -14,22 +14,40 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Verify and inspect audited baseline ZIP
+      - name: Verify, decode and inspect audited baseline ZIP
         shell: bash
         run: |
           set -euo pipefail
-          archive="bootstrap/IAMP_v0.12.0_public_repository_baseline.zip"
+          encoded_archive="bootstrap/IAMP_v0.12.0_public_repository_baseline.zip"
+          archive="/tmp/IAMP_v0.12.0_public_repository_baseline.zip"
 
-          # Verify the exact Git object stored in this repository. This avoids
-          # confusing a locally calculated SHA-256 with a different uploaded file.
-          actual_blob="$(git hash-object "$archive")"
+          # The GitHub Contents upload stored the ZIP as base64 TEXT.
+          # Verify that exact text object, then decode it to the real ZIP bytes.
+          actual_blob="$(git hash-object "$encoded_archive")"
           expected_blob="c8de3a72fdbf181d007b5b8e1a7d0398ca745ee8"
-          echo "Archive Git blob: $actual_blob"
+          echo "Stored base64 Git blob: $actual_blob"
           test "$actual_blob" = "$expected_blob"
 
-          python -m zipfile -t "$archive"
-          echo "Archive contents:"
-          python -m zipfile -l "$archive"
+          base64 --decode "$encoded_archive" > "$archive"
+          python - "$archive" <<'PY'
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          with path.open("rb") as stream:
+              signature = stream.read(4)
+          if signature[:2] != b"PK":
+              raise SystemExit(f"Decoded payload is not a ZIP: signature={signature!r}")
+          with zipfile.ZipFile(path) as zf:
+              bad = zf.testzip()
+              if bad is not None:
+                  raise SystemExit(f"Corrupt ZIP member: {bad}")
+              names = zf.namelist()
+              print(f"Validated ZIP: {len(names)} entries, {path.stat().st_size} bytes")
+              for name in names:
+                  print(name)
+          PY
 
           mkdir -p /tmp/iamp-import
           python -m zipfile -e "$archive" /tmp/iamp-import
