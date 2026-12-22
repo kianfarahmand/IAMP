@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use IAMP, please cite the version of the software that you used."
-title: "IAMP: Implicit Architected Materials Platform"
+title: "IAMP: Intelligent Architected Materials Platform"
 type: software
 authors:
   - family-names: Farahmand
