@@ -13,7 +13,7 @@ This roadmap distinguishes implemented foundations from research and engineering
 - **v0.11:** periodic boundary-node audit and effective-stiffness comparison utilities.
 - **v0.12:** affine-periodic displacement-equation generation and Abaqus-compatible include export.
 
-## Priority research and engineering work
+## Next milestone: v0.13.0 — reproducible numerical verification\n\nThe proposed v0.13.0 scope is documented in [the verification plan](development/V0.13_VERIFICATION_PLAN.md). It prioritises benchmark definitions, affine-periodic constraint verification, numerical diagnostics, reproducible reports and an external FE solver run. These are planned tasks, not current capabilities.\n\n## Priority research and engineering work
 
 1. **Smooth-boundary conformal volume meshing:** implement or integrate a documented implicit-surface-conforming tetrahedral meshing pipeline, with quality and topology controls.
 2. **Independent FE verification:** execute matched benchmark cases in a separately configured solver; retain solver inputs, versions, logs, mesh statistics and results.
