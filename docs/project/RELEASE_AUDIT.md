@@ -21,7 +21,7 @@
 
 ## Historical observations
 
-- v0.3.0 and v0.4.0 share the `Intelligent Architectured Materials Platform` naming and an early Gyroid-oriented project layout. The v0.4 archive's package metadata and README still declare version 0.3.0, despite its archive name identifying v0.4.
+- v0.3.0 and v0.4.0 share the `Intelligent Architected Materials Platform` naming and an early Gyroid-oriented project layout. The v0.4 archive's package metadata and README still declare version 0.3.0, despite its archive name identifying v0.4.
 - v0.5.0 and v0.6.0 expand the geometry/meshing foundations and use a reorganised module layout. v0.5.0's tests are not a superset of the earlier suite; test counts across releases should not be interpreted as a monotonic measure of coverage.
 - From v0.7.0 onward, the project uses the `Intelligent Architected Materials Platform` name and a substantially reorganised `src/iamp` package. The v0.7.0–v0.12.0 line is the direct source lineage for the current package baseline.
 - The v0.11.0 archive contains a redundant nested project directory. Its package tests nevertheless pass when run from the actual project root.
