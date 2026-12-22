@@ -134,9 +134,13 @@ jobs:
           PROJECT_ROOT: ${{ steps.extract.outputs.project_root }}
         run: |
           set -euo pipefail
+          # The Actions token can publish source files, but GitHub rejects it
+          # when a push creates, updates, or deletes workflow files.
+          # Preserve the existing bootstrap workflow for this import commit;
+          # publish the regular CI workflow separately with the GitHub app.
+          rm -f "$PROJECT_ROOT/.github/workflows/tests.yml"
           cp -a "$PROJECT_ROOT/." .
           rm -rf bootstrap
-          rm -f .github/workflows/bootstrap-import.yml
           git add -A
           if git diff --cached --quiet; then
             echo "Imported source tree produced no changes."
