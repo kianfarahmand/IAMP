@@ -1,4 +1,4 @@
-# IAMP — Implicit Architected Materials Platform
+# IAMP — Intelligent Architected Materials Platform
 
 IAMP is a research-oriented software platform for the computational design, geometric representation, meshing, simulation, and data-driven analysis of architected materials, with an initial emphasis on triply periodic minimal surface (TPMS) and related lattice architectures.
 
