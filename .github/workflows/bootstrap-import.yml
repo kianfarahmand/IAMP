@@ -36,7 +36,7 @@ jobs:
 
           encoded = "".join(p.read_text(encoding="ascii").strip() for p in chunk_paths)
           compressed = base64.b64decode(encoded, validate=True)
-          if not compressed.startswith(b"\\x1f\\x8b"):
+          if not compressed.startswith(bytes((31, 139))):
               raise SystemExit("Reconstructed payload is not a gzip stream")
           tar_bytes = gzip.decompress(compressed)
           print(f"Base64 characters: {len(encoded)}")
