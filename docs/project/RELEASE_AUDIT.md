@@ -2,13 +2,14 @@
 
 ## Scope and evidence status
 
-This document records the release-audit information available from the project work preceding repository creation. It is an evidence ledger, not a substitute for the original release archives. The original source archives are not present in the current repository-bootstrap workspace and have not yet been imported here.
+This document records the release-audit information available from the project work preceding repository creation. It is an evidence ledger, not a substitute for the original release archives. The original source archives are present in the project Library (including v0.3.0–v0.6.0 and v0.7.0–v0.12.0 archives), but the current file service denies raw-byte materialisation of these Project files. They have therefore not yet been imported or re-audited in this GitHub repository.
 
 ## Reported automated test results
 
 | Historical release | Reported test count | Reported result | Current repository status |
 |---|---:|---|---|
-| v0.1.0–v0.6.0 | Not available | Not independently audited | Source archives unavailable |
+| v0.1.0–v0.2.0 | Not located | Not independently audited | No archive located in the project Library inventory |
+| v0.3.0–v0.6.0 | Archives located | Not independently audited in this repository | ZIPs present in the project Library; raw-byte access currently unavailable |
 | v0.7.0 | 16 | Passed | Not yet imported or rerun here |
 | v0.8.0 | 20 | Passed | Not yet imported or rerun here |
 | v0.9.0 | 25 | Passed | Not yet imported or rerun here |
@@ -40,11 +41,11 @@ The counts above are historical results reported during the prior packaging work
 
 - The v0.11.0 archive was reported to contain a redundant nested directory.
 - The v0.12.0 package metadata and Python package initializer reportedly identified version 0.12.0, while the README heading and some documentation headings/roadmap wording were stale. These inconsistencies were reportedly corrected in a consolidated baseline.
-- The consolidated baseline was reported to have 43 files and a passing test suite of 39 tests. The archive itself is not currently available in the repository-bootstrap workspace, so these details remain historical until the source archive is reintroduced and checked.
+- The consolidated baseline was reported to have 43 files and a passing test suite of 39 tests. The audited baseline ZIP is catalogued in the project Library as IAMP_v0.12.0_audited_baseline.zip (46,168 bytes); its previously recorded SHA-256 is ab1cd64ad2896bbbfb5067f7cccd04e46da6c89f71a14848262d53518ec940ba. The archive is not yet imported into GitHub because raw-byte materialisation is currently unavailable. Verify the checksum again after obtaining the file bytes.
 
 ## Required actions before declaring a verified repository baseline
 
-1. Recover the exact v0.12.0 source archive and its checksum.
+1. Obtain raw bytes for the archived v0.12.0 baseline ZIP and verify its recorded SHA-256.
 2. Extract it into a clean temporary directory and inspect every file.
 3. Compare the extracted tree with this repository; preserve provenance and avoid silently rewriting history.
 4. Re-run the package test suite in a clean environment and record interpreter/dependency versions and commands.
