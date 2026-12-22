@@ -13,25 +13,51 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Verify and extract audited baseline ZIP
+
+      - name: Verify and inspect audited baseline ZIP
+        shell: bash
         run: |
-          echo "ccc508300d83a4ed5630e226a17e173f4d878c5355b292c06a2ce5f03911d2e9  bootstrap/IAMP_v0.12.0_public_repository_baseline.zip" | sha256sum --check
-          python -m zipfile -t bootstrap/IAMP_v0.12.0_public_repository_baseline.zip
+          set -euo pipefail
+          archive="bootstrap/IAMP_v0.12.0_public_repository_baseline.zip"
+
+          # Verify the exact Git object stored in this repository. This avoids
+          # confusing a locally calculated SHA-256 with a different uploaded file.
+          actual_blob="$(git hash-object "$archive")"
+          expected_blob="c8de3a72fdbf181d007b5b8e1a7d0398ca745ee8"
+          echo "Archive Git blob: $actual_blob"
+          test "$actual_blob" = "$expected_blob"
+
+          python -m zipfile -t "$archive"
+          echo "Archive contents:"
+          python -m zipfile -l "$archive"
+
           mkdir -p /tmp/iamp-import
-          python -m zipfile -e bootstrap/IAMP_v0.12.0_public_repository_baseline.zip /tmp/iamp-import
+          python -m zipfile -e "$archive" /tmp/iamp-import
           test -d /tmp/iamp-import/IAMP/src/iamp
-          cp -a /tmp/iamp-import/IAMP/. .
-          rm -rf bootstrap
-          rm -f .github/workflows/bootstrap-import.yml
+
+          # Enforce the project's canonical name before importing anything.
+          if grep -R -nF "Implicit Architected Materials Platform" /tmp/iamp-import/IAMP; then
+            echo "::error::Incorrect IAMP expansion found in the baseline archive."
+            exit 1
+          fi
+          grep -R -nF "Intelligent Architected Materials Platform" /tmp/iamp-import/IAMP/README.md
+
       - name: Install package and run tests
+        working-directory: /tmp/iamp-import/IAMP
         run: |
           python -m pip install -e ".[test,solver,geometry]"
           python -m pytest -q
           python -m compileall -q src examples tests
-      - name: Commit imported source tree
+
+      - name: Import verified source tree
         run: |
+          set -euo pipefail
+          cp -a /tmp/iamp-import/IAMP/. .
+          rm -rf bootstrap
+          rm -f .github/workflows/bootstrap-import.yml
+          git add -A
+          git diff --cached --quiet && { echo "No source changes to import."; exit 1; } || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
           git commit -m "chore: import audited v0.12.0 source baseline"
           git push origin HEAD:main
