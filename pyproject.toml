@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iamp"
+version = "0.12.0"
+description = "Research software for implicit architected-material geometry, tetrahedral meshing and periodic homogenisation"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+authors = [{name = "Kian Farahmand"}]
+dependencies = ["numpy>=1.23"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+solver = ["scipy>=1.9"]
+geometry = ["scikit-image>=0.20"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[project.urls]
+Homepage = "https://github.com/kianfarahmand/IAMP"
+Repository = "https://github.com/kianfarahmand/IAMP"
+Issues = "https://github.com/kianfarahmand/IAMP/issues"

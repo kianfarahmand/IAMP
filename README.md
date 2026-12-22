@@ -1,80 +1,90 @@
 # IAMP — Intelligent Architected Materials Platform
 
-IAMP is a research-oriented software platform for the computational design, geometric representation, meshing, simulation, and data-driven analysis of architected materials, with an initial emphasis on triply periodic minimal surface (TPMS) and related lattice architectures.
+IAMP is an open-source research software foundation for implicit architected-material geometry, voxel-derived tetrahedral meshes, periodic-boundary processing, and early-stage computational homogenisation workflows.
 
-The project is intended to connect mathematically defined architectures with reproducible numerical analysis and, progressively, data-driven cross-architecture generalisation. It is not intended to be only a geometry generator.
+**Current audited source baseline: v0.12.0** · Python ≥ 3.9 · MIT License
 
-## Project status
+> IAMP is a research platform under active development. Automated tests demonstrate software-level checks; they do not constitute independent finite-element verification, experimental validation, or engineering qualification.
 
-**Repository bootstrap in progress.** This public repository is being established as the canonical development home for IAMP.
+## Current capabilities
 
-The project history discussed before repository creation includes releases labelled v0.7.0–v0.12.0. Those releases were reported to pass their respective automated test suites (16, 20, 25, 29, 34, and 39 tests). This historical report is not, by itself, a substitute for the original source archives or an independent scientific validation. The original release archives have been located in the project Library, including the audited v0.12.0 baseline. However, the available file service currently denies raw-byte materialisation of those Project files, so the source tree has not yet been imported into this repository. This bootstrap commit therefore does not claim to contain or reproduce v0.12.0.
+- Implicit scalar fields and threshold-based solid, sheet, and network representations for Gyroid, Diamond, and Primitive TPMS families.
+- Octet lattice generation.
+- Voxel-derived first-order tetrahedral meshes, tetrahedral quality checks, boundary-face extraction, topology diagnostics, and CalculiX/Gmsh export.
+- Marching-cubes triangle-surface extraction with OBJ/STL export and surface diagnostics.
+- Initial periodic small-strain linear-elastic homogenisation implementation.
+- Opposite-face periodic node matching, correspondence audits, CSV export, and effective-stiffness comparison utilities.
+- Affine-periodic displacement-equation generation and Abaqus-compatible `*EQUATION` include export.
+- A scalar convergence-report helper for results supplied by the user.
 
-The v0.1–v0.6 source releases have not been independently audited in the available project record. See [the release audit](docs/project/RELEASE_AUDIT.md) for the evidence boundary and known limitations.
+See [the architecture](docs/architecture.md), [validation protocol](docs/validation.md), and [roadmap](docs/roadmap.md) for scope and limitations.
 
-## Established design decisions
+## Installation
 
-- **Geometry representation:** implicit mathematical functions and level sets.
-- **Simulation strategy:** a primary implementation accompanied by independent verification.
-- **Initial numerical scope:** periodic homogenisation and finite-specimen simulation.
-- **Initial architectures:** Gyroid, Diamond, Primitive, and Octet.
-- **AI representation:** both engineered descriptors and 3D representations.
-- **Initial research emphasis:** cross-architecture generalisation rather than performance on a single architecture alone.
-
-These are project-level design decisions. Their implementation status must be established by source inspection and tests, not inferred from this list.
-
-## Intended development areas
-
-1. Mathematical definitions and parameterisation of architectures.
-2. Level-set evaluation, solid/sheet interpretation, and geometric diagnostics.
-3. Surface and volume meshing, with mesh-quality and convergence reporting.
-4. Periodic boundary conditions and effective-property calculations.
-5. Finite-specimen analyses and comparison with periodic-cell results.
-6. Independent verification against analytical cases and, where available, external solvers.
-7. Reproducible datasets, descriptors, and cross-architecture machine-learning workflows.
-
-## Scientific integrity
-
-IAMP distinguishes among:
-- software tests;
-- analytical verification;
-- numerical convergence studies;
-- independent solver comparisons; and
-- experimental validation.
-
-Passing unit tests does not establish that a finite-element formulation is physically correct. Exporting an input deck does not establish that it has been executed successfully in the target solver. A convergence utility does not imply that refinement studies have been run automatically.
-
-Claims about accuracy, convergence, solver compatibility, or physical validation must identify the evidence supporting them.
-
-## Repository layout
-
-The repository is being bootstrapped. The intended layout is:
-
-```text
-IAMP/
-├── .github/workflows/       # Continuous integration
-├── docs/
-│   ├── project/             # Scope, audit, and project decisions
-│   └── development/         # Implementation and verification notes
-├── examples/                # Reproducible examples
-├── src/iamp/                # Python package
-└── tests/                   # Automated tests
+```bash
+python -m pip install -e ".[test,solver,geometry]"
 ```
 
-The source package and historical implementation will be imported only after the original release files are available for inspection.
+The extras are:
 
-## Development setup
+- `test`: pytest
+- `solver`: SciPy, used by the homogenisation implementation
+- `geometry`: scikit-image, used for marching-cubes surface extraction
 
-The Python package implementation is not yet present in this bootstrap commit. Once the source package and packaging metadata have been imported, installation and test commands will be documented here and in the contributor guide.
+## Quick start
+
+```python
+from iamp import tpms_to_tetra, tetra_topology, write_gmsh
+
+mesh = tpms_to_tetra(
+    "gyroid",
+    shape=(32, 32, 32),
+    bounds=((0, 2 * 3.141592653589793),) * 3,
+    representation="sheet",
+    thickness=0.15,
+)
+print(tetra_topology(mesh))
+write_gmsh(mesh, "gyroid_sheet.msh")
+```
+
+The `shape` argument specifies the number of voxels per axis. The implicit field is sampled at voxel centres. Refine the sampling and assess convergence before using effective properties quantitatively.
+
+## Tests
+
+```bash
+pytest -q
+```
+
+The v0.12.0 source archive contains 39 automated tests. The release-by-release audit and its limitations are documented in [docs/project/RELEASE_AUDIT.md](docs/project/RELEASE_AUDIT.md).
+
+## Important scientific limitations
+
+1. The tetrahedral volume workflow subdivides occupied voxels into six C3D4 tetrahedra. Its boundary follows the sampled voxel mask, not the exact smooth implicit isosurface.
+2. Marching cubes creates a triangle surface; it is not a tetrahedral volume mesher.
+3. The homogenisation implementation has an analytical homogeneous-cube test, but porous-architecture results have not been independently cross-verified against a separately configured FE solver in this release.
+4. Periodic pairing and affine-periodic equation generation are software utilities. The generated Abaqus include does not prescribe reference-node values, create analysis steps, or execute Abaqus/CalculiX.
+5. The convergence helper compares user-supplied values; it does not run simulations or automatically refine meshes.
+6. No experimental validation or engineering qualification is claimed.
+
+Read [docs/validation.md](docs/validation.md) before interpreting numerical results.
+
+## Repository structure
+
+```text
+src/iamp/       package source
+  geometry/     implicit TPMS fields and lattice generation
+  meshing/      tetrahedral meshes, surfaces, periodic utilities and exporters
+  homogenization.py
+  validation.py
+tests/          automated software tests
+examples/       runnable workflow examples
+docs/           architecture, validation, roadmap and release audit
+```
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Scientific changes should include tests and clearly state the level of verification performed.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Scientific claims and numerical changes should include reproducible tests and clearly state what has—and has not—been validated.
 
-## Licence
+## License
 
-The intended licence is MIT, subject to confirmation against the original project licence file before source import. See [LICENSE](LICENSE).
-
-## Citation
-
-Citation metadata is provided in [CITATION.cff](CITATION.cff). Please cite a versioned release when one is available.
+MIT. See [LICENSE](LICENSE).

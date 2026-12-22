@@ -1,68 +1,29 @@
-# IAMP roadmap
+# Roadmap
 
-This roadmap describes planned work. An item becomes complete only when code, tests, documentation, and evidence are present in the repository.
+This roadmap distinguishes implemented foundations from research and engineering work that remains open. Items below v0.12.0 are plans, not existing capabilities.
 
-## Stage 0 — Repository and provenance
+## Implemented through v0.12.0
 
-- [x] Establish public repository.
-- [x] Record project scope and prior release-audit evidence.
-- [ ] Recover original v0.12.0 source archive and verify checksum.
-- [ ] Import source, tests, examples, and packaging metadata.
-- [ ] Re-run tests and packaging checks in a clean environment.
-- [ ] Create a reproducible release tag from the verified repository state.
+- **v0.3–v0.4:** initial Gyroid-focused geometry/configuration foundation and unified architecture-engine direction.
+- **v0.5–v0.6:** expanded TPMS and Octet geometry, voxel realisation, surface extraction foundations, periodic solid masks and geometric-integrity checks.
+- **v0.7:** reorganised package foundation, tetrahedral mesh-quality checks, periodic node pairing, voxel refinement and CalculiX export.
+- **v0.8:** initial periodic small-strain linear-elastic homogenisation implementation.
+- **v0.9:** marching-cubes triangle-surface extraction, surface diagnostics/export and scalar convergence reporting.
+- **v0.10:** voxel-mask-conforming TPMS tetrahedral volume meshes, exterior-boundary extraction, topology diagnostics and Gmsh 2.2 export.
+- **v0.11:** periodic boundary-node audit and effective-stiffness comparison utilities.
+- **v0.12:** affine-periodic displacement-equation generation and Abaqus-compatible include export.
 
-## Stage 1 — Geometry foundation
+## Priority research and engineering work
 
-- [ ] Define stable architecture interfaces and parameter schemas.
-- [ ] Implement and test Gyroid, Diamond, and Primitive implicit fields.
-- [ ] Implement Octet through an appropriate lattice representation.
-- [ ] Define solid/sheet conventions, periodicity, and coordinate units.
-- [ ] Calibrate thresholds to target volume fractions.
-- [ ] Add geometry diagnostics and analytical/symmetry tests.
+1. **Smooth-boundary conformal volume meshing:** implement or integrate a documented implicit-surface-conforming tetrahedral meshing pipeline, with quality and topology controls.
+2. **Independent FE verification:** execute matched benchmark cases in a separately configured solver; retain solver inputs, versions, logs, mesh statistics and results.
+3. **Periodic-constraint verification:** test generated equations in a target solver, beginning with a homogeneous cube and then porous periodic RVEs; verify reference-node conventions and load-step setup.
+4. **Automated mesh-convergence campaigns:** connect mesh generation, solver execution and result extraction rather than relying only on the current scalar comparison helper.
+5. **Finite-specimen workflows:** define specimen geometry, boundary conditions and comparison against periodic-cell predictions.
+6. **Broader material models:** add anisotropic and nonlinear constitutive behaviour only with appropriate verification cases.
+7. **Architecture-general descriptors and learning:** develop reproducible geometric descriptors and 3D representations, then evaluate cross-architecture generalisation across Gyroid, Diamond, Primitive and Octet families.
+8. **Experimental correlation:** define data provenance and benchmark protocols for comparing predictions with measured material behaviour.
 
-## Stage 2 — Meshing
+## Research direction
 
-- [ ] Establish mesh data model and metadata.
-- [ ] Support surface extraction with geometric diagnostics.
-- [ ] Develop robust volume-meshing pathways.
-- [ ] Add mesh-quality summaries and failure diagnostics.
-- [ ] Add mesh-refinement and convergence study orchestration.
-- [ ] Document whether boundaries are voxel-conforming, faceted, or conformal.
-
-## Stage 3 — Mechanics and homogenisation
-
-- [ ] Specify periodic boundary-condition mathematics and sign conventions.
-- [ ] Implement periodic node/DOF pairing with tolerance and audit reports.
-- [ ] Implement small-strain linear-elastic periodic homogenisation.
-- [ ] Verify homogeneous material and analytical limiting cases.
-- [ ] Implement finite-specimen analyses.
-- [ ] Compare periodic and finite-size results where appropriate.
-- [ ] Validate against an independent solver or independently implemented formulation.
-
-## Stage 4 — Reproducible computational experiments
-
-- [ ] Standardise configuration files, units, seeds, and output metadata.
-- [ ] Record geometry, mesh, solver, and material provenance.
-- [ ] Add automated parameter sweeps and controlled refinement studies.
-- [ ] Provide machine-readable reports and reproducible examples.
-
-## Stage 5 — Data and AI
-
-- [ ] Define descriptors with mathematical definitions and versioning.
-- [ ] Generate paired descriptor and 3D representations.
-- [ ] Define leakage-resistant, architecture-held-out benchmarks.
-- [ ] Establish baseline statistical and machine-learning models.
-- [ ] Evaluate uncertainty and calibration.
-- [ ] Test cross-architecture generalisation and document failure modes.
-
-## Release policy
-
-A release should identify:
-- implemented capabilities;
-- known limitations;
-- tests executed and environment;
-- analytical/numerical/independent validation evidence;
-- backwards-compatibility changes;
-- reproducibility instructions.
-
-Do not promote a roadmap item to complete based only on design discussion.
+The intended long-term direction is an extensible platform connecting implicit architecture definition, geometry realisation, verified simulation, descriptors and AI-assisted structure–property modelling. The current v0.12.0 code is an early computational foundation; it does not yet implement the complete platform described by that direction.

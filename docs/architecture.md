@@ -1,68 +1,35 @@
-# IAMP architecture and computational scope
+# IAMP architecture — v0.12.0
 
-## Purpose
+## Scope
 
-IAMP is intended to provide a reproducible computational workflow connecting architected-material geometry to mesh generation, numerical analysis, verification, structured datasets, and data-driven generalisation.
+The current package is a research-oriented Python foundation. It is not yet a general-purpose, independently validated multiscale simulation platform. Its current implementation is organised into four functional layers.
 
-The architecture below describes the intended system. It is not a claim that all modules are implemented.
+## Software layers
 
-## Conceptual pipeline
+1. **Geometry** (`iamp.geometry`): implicit scalar fields for Gyroid, Diamond and Primitive TPMS; solid, sheet and network masks; and Octet lattice generation.
+2. **Meshing and interoperability** (`iamp.meshing`): voxel-derived C3D4 tetrahedralisation, mesh-quality and topology diagnostics, boundary-face extraction, CalculiX and Gmsh export, marching-cubes triangle surfaces, periodic boundary matching, and affine-periodic equation export.
+3. **Homogenisation** (`iamp.homogenization`): an initial small-strain linear-elastic periodic homogenisation implementation using tetrahedral elements and six macroscopic strain cases.
+4. **Validation utilities** (`iamp.validation`): comparison metrics for supplied effective-stiffness matrices. These utilities do not run a second solver.
 
-1. **Design specification** — architecture family, dimensions, unit-cell periodicity, relative density or volume fraction, phase convention, and geometric parameters.
-2. **Implicit representation** — mathematical field and level-set convention, with explicit coordinate and sign conventions.
-3. **Geometry processing** — sampling, isosurface extraction, solid/sheet construction, connectivity and topology diagnostics.
-4. **Discretisation** — surface and volume meshes, element-quality reporting, boundary identification, and refinement controls.
-5. **Numerical analysis** — periodic homogenisation and finite-specimen boundary-value problems.
-6. **Verification** — analytical limiting cases, mesh and domain convergence, periodicity checks, independent implementation/solver comparisons.
-7. **Data and learning** — geometry descriptors, field/voxel/mesh representations, provenance-aware datasets, and cross-architecture evaluation.
+## Numerical conventions
 
-## Initial architecture families
+- Small-strain linear elasticity.
+- Engineering Voigt order: `[xx, yy, zz, yz, xz, xy]`.
+- The macroscopic shear basis uses tensorial off-diagonal strain `gamma/2`.
+- RVE and constituent material units must be consistent.
+- Periodic displacement fluctuations are tied at opposite boundaries in the homogenisation implementation; one master node is fixed to remove rigid translation.
 
-- Gyroid
-- Diamond
-- Primitive
-- Octet
+## Geometry and mesh representations
 
-The Octet architecture is a lattice family rather than a TPMS surface. The software should therefore represent architecture families through explicit model interfaces instead of assuming every architecture is a TPMS level set.
+- TPMS geometry is represented by implicit scalar fields and threshold-based masks.
+- The v0.10+ volume workflow samples the implicit field at voxel centres and subdivides each occupied voxel into six C3D4 tetrahedra with shared grid nodes. It is conforming to the voxel mask, not to the exact smooth implicit boundary.
+- The optional marching-cubes workflow returns a triangle surface mesh. It does not create a volume mesh.
+- The Gmsh exporter writes the existing tetrahedral mesh in ASCII v2.2 format; it does not invoke Gmsh as a meshing engine.
 
-## Geometry representation
+## Periodic constraints
 
-Implicit functions and level sets are the selected foundation. Each geometry definition should document:
+Periodic face matches are combined into equivalence classes, including edge and corner intersections. Each class is constrained relative to a representative. Six auxiliary reference nodes carry macroscopic engineering strain amplitudes through their first translational degree of freedom in the Abaqus include export. The calling solver workflow must prescribe those values, configure load steps and calculate the required averaged stresses.
 
-- coordinate system and unit-cell dimensions;
-- periodicity and symmetry assumptions;
-- level-set equation and parameter meanings;
-- sign convention for solid and void;
-- solid, sheet, or network interpretation;
-- relative-density/volume-fraction calibration procedure;
-- sampling resolution and numerical tolerances.
+## Independence boundary
 
-A requested volume fraction should not be assumed to equal the raw threshold parameter. Calibration methods and residual errors must be reported.
-
-## Simulation strategy
-
-The project decision is to support a primary simulation implementation and independent verification. The two paths should not merely call the same internal routines and be described as independent.
-
-The initial analysis scope includes:
-- periodic unit-cell homogenisation; and
-- finite-specimen simulations.
-
-For linear elasticity, the implementation must define the strain/stress convention, tensor ordering, periodic constraints, treatment of rigid-body modes, volume averaging, and effective stiffness extraction. The boundary-condition formulation must be tested against analytical and manufactured cases.
-
-## AI representation
-
-Both engineered descriptors and 3D representations are in scope. Candidate descriptors may include volume fraction, surface area density, specific surface, curvature statistics, connectivity/topology measures, anisotropy measures, and mesh-independent geometric statistics. Each descriptor needs a precise definition and reproducible calculation.
-
-3D representations may include sampled implicit fields, voxel occupancy, surface meshes, or graph/mesh encodings. Comparisons must account for resolution, alignment, periodic boundary handling, and information leakage.
-
-## Cross-architecture generalisation
-
-The first AI research emphasis is generalisation across architecture families. Evaluation should include architecture-held-out splits, not only random sample splits. Report training/test architecture composition, data provenance, uncertainty, and performance by family. Avoid claims of universal generalisation from a small set of architectures.
-
-## Non-goals for the initial baseline
-
-- Claiming solver compatibility solely because an input file can be exported.
-- Treating surface extraction as volume meshing.
-- Treating a mesh-quality metric as proof of physical accuracy.
-- Treating unit tests as experimental validation.
-- Treating a literature-derived dataset as experimental data generated by IAMP.
+The package includes comparison helpers that can compare matrices supplied by separate workflows. It does not itself establish that two solvers are independent, run an external FE solver, or certify numerical correctness. Such claims require documented external runs with matched geometry, material constants, constraints, element choices and convergence criteria.

@@ -1,47 +1,15 @@
-# Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-.venv/
-venv/
-env/
-ENV/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.coverage
-htmlcov/
-
-# Packaging
+.venv/
+venv/
 build/
 dist/
 *.egg-info/
-.eggs/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# Scientific outputs and local data
 *.msh
-*.vtk
-*.vtu
+*.inp
 *.stl
 *.obj
-*.inp
-*.odb
-*.dat
-*.frd
 *.csv
-!docs/**/*.csv
-data/raw/
-data/interim/
-results/
-runs/
-
-# Editors and operating systems
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
