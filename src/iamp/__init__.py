@@ -1,4 +1,4 @@
-"""IAMP: implicit architected materials platform."""
+"""IAMP: Intelligent Architected Materials Platform."""
 __version__ = "0.12.0"
 
 from .geometry.tpms import tpms_field, tpms_solid, tpms_sheet, tpms_network
