@@ -1,25 +1,23 @@
 name: bootstrap-source-import
 
 on:
-  push:
-    paths:
-      - 'bootstrap/**'
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   import:
-    if: ${{ hashFiles('bootstrap/chunk00.txt') != '' }}
+    if: ${{ hashFiles('bootstrap/IAMP_v0.12.0_public_repository_baseline.zip') != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Reassemble and extract audited baseline
+      - name: Verify and extract audited baseline
         run: |
-          cat bootstrap/chunk*.txt | tr -d '\n' | base64 --decode > /tmp/iamp-baseline.zip
-          unzip -q /tmp/iamp-baseline.zip -d /tmp/iamp-import
+          echo "ccc508300d83a4ed5630e226a17e173f4d878c5355b292c06a2ce5f03911d2e9  bootstrap/IAMP_v0.12.0_public_repository_baseline.zip" | sha256sum --check
+          unzip -q bootstrap/IAMP_v0.12.0_public_repository_baseline.zip -d /tmp/iamp-import
           test -d /tmp/iamp-import/IAMP/src/iamp
           cp -a /tmp/iamp-import/IAMP/. .
           rm -rf bootstrap
