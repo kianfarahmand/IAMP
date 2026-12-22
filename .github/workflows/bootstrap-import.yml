@@ -14,61 +14,83 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Decode and verify the uploaded baseline archive
-        shell: bash
-        run: |
-          set -euo pipefail
-          encoded="bootstrap/IAMP_v0.12.0_public_repository_baseline.zip"
-          decoded="/tmp/IAMP_v0.12.0_public_repository_baseline.zip"
-
-          # The GitHub upload process stored the ZIP as line-wrapped base64
-          # text. Verify that exact text object, then decode whitespace-safely.
-          actual_blob="$(git hash-object "$encoded")"
-          expected_blob="c8de3a72fdbf181d007b5b8e1a7d0398ca745ee8"
-          echo "Stored archive-object Git blob: $actual_blob"
-          test "$actual_blob" = "$expected_blob"
-
-          python - "$encoded" "$decoded" <<'PY'
-          import base64
-          import hashlib
-          import re
-          import sys
-          import zipfile
-          from pathlib import Path
-
-          encoded_path, decoded_path = map(Path, sys.argv[1:])
-          text = encoded_path.read_text(encoding="ascii")
-          compact = re.sub(r"\s+", "", text)
-          raw = base64.b64decode(compact, validate=True)
-          if not raw.startswith(b"PK"):
-              raise SystemExit(f"Decoded payload is not a ZIP (signature={raw[:8]!r})")
-          decoded_path.write_bytes(raw)
-          digest = hashlib.sha256(raw).hexdigest()
-          print(f"Decoded ZIP size: {len(raw)} bytes")
-          print(f"Decoded ZIP SHA-256: {digest}")
-          with zipfile.ZipFile(decoded_path) as zf:
-              bad = zf.testzip()
-              if bad is not None:
-                  raise SystemExit(f"Corrupt ZIP member: {bad}")
-              names = zf.namelist()
-              print(f"ZIP integrity OK: {len(names)} entries")
-              for name in names:
-                  print(name)
-          PY
-
-          rm -rf /tmp/iamp-import
-          mkdir -p /tmp/iamp-import
-          python -m zipfile -e "$decoded" /tmp/iamp-import
-          test -d /tmp/iamp-import/IAMP/src/iamp
-
-      - name: Normalize and verify the official project identity
+      - name: Reconstruct and safely extract the source archive
+        id: extract
         shell: bash
         run: |
           set -euo pipefail
           python - <<'PY'
+          import base64
+          import gzip
+          import hashlib
+          import os
+          import tarfile
+          from pathlib import Path, PurePosixPath
+
+          repo = Path.cwd()
+          bootstrap = repo / "bootstrap"
+          chunk_paths = [bootstrap / f"chunk{i:02d}.txt" for i in range(8)]
+          missing = [str(p.relative_to(repo)) for p in chunk_paths if not p.is_file()]
+          if missing:
+              raise SystemExit(f"Missing archive chunks: {missing}")
+
+          encoded = "".join(p.read_text(encoding="ascii").strip() for p in chunk_paths)
+          compressed = base64.b64decode(encoded, validate=True)
+          if not compressed.startswith(b"\\x1f\\x8b"):
+              raise SystemExit("Reconstructed payload is not a gzip stream")
+          tar_bytes = gzip.decompress(compressed)
+          print(f"Base64 characters: {len(encoded)}")
+          print(f"Gzip bytes: {len(compressed)}")
+          print(f"Tar bytes: {len(tar_bytes)}")
+          print(f"Gzip SHA-256: {hashlib.sha256(compressed).hexdigest()}")
+          print(f"Tar SHA-256: {hashlib.sha256(tar_bytes).hexdigest()}")
+
+          extract_root = Path("/tmp/iamp-import").resolve()
+          if extract_root.exists():
+              import shutil
+              shutil.rmtree(extract_root)
+          extract_root.mkdir(parents=True)
+
+          # Reject absolute paths, parent traversal, and links before extraction.
+          import io
+          with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:") as archive:
+              members = archive.getmembers()
+              for member in members:
+                  name = PurePosixPath(member.name)
+                  if name.is_absolute() or ".." in name.parts:
+                      raise SystemExit(f"Unsafe archive path: {member.name}")
+                  if member.issym() or member.islnk() or member.isdev():
+                      raise SystemExit(f"Unsupported archive entry: {member.name}")
+              archive.extractall(extract_root, members=members)
+
+          candidates = [p for p in extract_root.rglob("src/iamp") if p.is_dir()]
+          roots = []
+          for package_dir in candidates:
+              root = package_dir.parent.parent
+              if (root / "pyproject.toml").is_file() or (root / "setup.py").is_file():
+                  roots.append(root)
+          roots = list(dict.fromkeys(roots))
+          if len(roots) != 1:
+              found = [str(p) for p in roots]
+              raise SystemExit(f"Expected one Python project root containing src/iamp; found {found}")
+
+          project_root = roots[0].resolve()
+          print(f"Detected project root: {project_root}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"project_root={project_root}\\n")
+          PY
+
+      - name: Normalize and verify the official project identity
+        shell: bash
+        env:
+          PROJECT_ROOT: ${{ steps.extract.outputs.project_root }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
           from pathlib import Path
 
-          root = Path("/tmp/iamp-import/IAMP")
+          root = Path(os.environ["PROJECT_ROOT"])
           wrong = "Implicit Architected Materials Platform"
           right = "Intelligent Architected Materials Platform"
           changed = []
@@ -83,18 +105,24 @@ jobs:
                   path.write_text(content.replace(wrong, right), encoding="utf-8")
                   changed.append(str(path.relative_to(root)))
           print("Identity corrections:", changed)
-          if wrong in (root / "README.md").read_text(encoding="utf-8"):
-              raise SystemExit("Incorrect project name remains in README")
-          if right not in (root / "README.md").read_text(encoding="utf-8"):
-              raise SystemExit("Canonical project name missing from README")
+          readme = root / "README.md"
+          if not readme.is_file():
+              raise SystemExit("README.md is missing from imported project")
+          readme_text = readme.read_text(encoding="utf-8")
+          if wrong in readme_text or right not in readme_text:
+              raise SystemExit("README.md does not contain the canonical IAMP identity")
           citation = root / "CITATION.cff"
-          if citation.exists() and right not in citation.read_text(encoding="utf-8"):
-              raise SystemExit("Canonical project name missing from CITATION.cff")
+          if citation.is_file() and right not in citation.read_text(encoding="utf-8"):
+              raise SystemExit("CITATION.cff does not contain the canonical IAMP identity")
           PY
 
       - name: Install package and run tests
-        working-directory: /tmp/iamp-import/IAMP
+        shell: bash
+        env:
+          PROJECT_ROOT: ${{ steps.extract.outputs.project_root }}
         run: |
+          set -euo pipefail
+          cd "$PROJECT_ROOT"
           python -m pip install --upgrade pip
           python -m pip install -e ".[test,solver,geometry]"
           python -m pytest -q
@@ -102,9 +130,11 @@ jobs:
 
       - name: Import verified source tree
         shell: bash
+        env:
+          PROJECT_ROOT: ${{ steps.extract.outputs.project_root }}
         run: |
           set -euo pipefail
-          cp -a /tmp/iamp-import/IAMP/. .
+          cp -a "$PROJECT_ROOT/." .
           rm -rf bootstrap
           rm -f .github/workflows/bootstrap-import.yml
           git add -A
